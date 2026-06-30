@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Діагностика МЛ 12–17 | GoITeens</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@800;900&display=swap');
+
+/* ── GoITeens brand palette ── */
+:root {
+  --yellow:   #FFD000;
+  --yellow-d: #E5B800;
+  --pink:     #E8407A;
+  --pink-l:   #FDE8F0;
+  --navy:     #1A1A3E;
+  --navy-m:   #2B2B5A;
+  --white:    #FFFFFF;
+  --bg:       #F7F7F2;
+  --ink:      #111118;
+  --muted:    #6B6B82;
+  --border:   rgba(17,17,40,0.09);
+  --r:        18px;
+  --rs:       10px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;}
+
+/* ── SHELL ── */
+#shell{width:100vw;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── MIC BAR ── */
+#mic-bar{
+  background:var(--navy);color:#fff;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;height:50px;flex-shrink:0;gap:16px;
+  transition:height .3s,opacity .3s;
+}
+#mic-bar.hidden{height:0;opacity:0;overflow:hidden;pointer-events:none;}
+
+.mic-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--yellow);font-weight:800;}
+.mic-left{display:flex;align-items:center;gap:20px;}
+.mic-right{display:flex;align-items:center;gap:10px;}
+
+.age-row{display:flex;align-items:center;gap:6px;}
+.age-row span{font-size:11px;color:rgba(255,255,255,.45);}
+.age-btns{display:flex;gap:4px;}
+.age-btn{
+  padding:4px 10px;border-radius:6px;
+  border:1.5px solid rgba(255,255,255,.2);
+  background:transparent;color:rgba(255,255,255,.5);
+  font-size:11px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s;
+}
+.age-btn.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy);}
+
+.score-row-m{display:flex;align-items:center;gap:6px;}
+.score-row-m span{font-size:11px;color:rgba(255,255,255,.45);}
+.score-btns-m{display:flex;gap:4px;}
+.smb{
+  width:30px;height:30px;border-radius:7px;
+  border:1.5px solid rgba(255,255,255,.2);
+  background:transparent;color:rgba(255,255,255,.5);
+  font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.smb:hover{border-color:var(--yellow);color:var(--yellow);}
+.smb.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy);}
+
+.notes-btn{
+  padding:0 16px;height:34px;border-radius:8px;
+  background:rgba(232,64,122,.2);border:1.5px solid var(--pink);
+  color:var(--pink);font-family:inherit;font-size:12px;font-weight:700;
+  cursor:pointer;transition:all .2s;
+}
+.notes-btn:hover{background:rgba(232,64,122,.35);}
+
+/* ── TOGGLE ── */
+#toggle-m{
+  position:fixed;bottom:20px;right:20px;z-index:999;
+  width:40px;height:40px;border-radius:50%;
+  background:var(--navy);color:var(--yellow);border:none;cursor:pointer;
+  font-size:16px;display:flex;align-items:center;justify-content:center;
+  opacity:.3;transition:opacity .2s;box-shadow:0 4px 16px rgba(0,0,0,.18);
+}
+#toggle-m:hover{opacity:1;}
+
+/* ── PROGRESS ── */
+#prog{height:4px;background:var(--border);flex-shrink:0;}
+#prog-f{height:100%;background:var(--yellow);transition:width .4s ease;}
+
+/* ── STAGE ── */
+#stage{flex:1;overflow:hidden;position:relative;}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:36px 60px 20px;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+  overflow-y:auto;
+}
+.slide.active{opacity:1;pointer-events:all;}
+
+/* ── NAV ── */
+#nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 60px;flex-shrink:0;
+  border-top:1px solid var(--border);background:var(--white);
+}
+.nav-dots{display:flex;gap:6px;align-items:center;}
+.nd{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border);cursor:pointer;transition:all .2s;
+}
+.nd.done{background:var(--pink);}
+.nd.active{background:var(--yellow);width:22px;border-radius:4px;}
+.nav-acts{display:flex;gap:10px;}
+.nbtn{
+  height:42px;border-radius:10px;border:1.5px solid var(--border);
+  background:var(--white);color:var(--ink);cursor:pointer;
+  font-family:inherit;font-size:14px;font-weight:600;
+  padding:0 20px;transition:all .2s;
+}
+.nbtn:hover{border-color:var(--navy);color:var(--navy);}
+.nbtn.pri{background:var(--navy);border-color:var(--navy);color:#fff;}
+.nbtn.pri:hover{background:var(--navy-m);}
+.nbtn:disabled{opacity:.3;cursor:default;pointer-events:none;}
+
+/* ── TYPOGRAPHY ── */
+.tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;
+  padding:5px 12px;border-radius:20px;margin-bottom:18px;width:fit-content;
+}
+.tag-y{background:var(--yellow);color:var(--navy);}
+.tag-p{background:var(--pink-l);color:var(--pink);}
+.tag-n{background:var(--navy);color:var(--yellow);}
+.tag-w{background:#eee;color:var(--muted);}
+
+.heading{font-family:'Unbounded',sans-serif;font-weight:900;line-height:1.05;letter-spacing:-1px;color:var(--ink);}
+.h-xl{font-size:clamp(34px,5vw,58px);}
+.h-lg{font-size:clamp(26px,4vw,44px);}
+.h-md{font-size:clamp(20px,3vw,34px);}
+.sub{font-size:clamp(14px,1.6vw,18px);color:var(--muted);line-height:1.55;margin-top:8px;max-width:580px;}
+
+/* ── SCENARIO GRID ── */
+.sc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px;}
+.sc-tile{
+  background:var(--white);border:2px solid var(--border);
+  border-radius:var(--r);padding:18px 14px;cursor:pointer;
+  transition:all .2s;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.sc-tile:hover{border-color:var(--yellow);transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,208,0,.2);}
+.sc-tile.sel{border-color:var(--yellow);background:#FFFBDE;}
+.sc-icon{font-size:30px;}
+.sc-name{font-size:13px;font-weight:600;color:var(--ink);}
+.sc-confirm{
+  display:none;align-items:center;gap:8px;
+  margin-top:12px;font-size:13px;font-weight:700;color:var(--pink);
+}
+.sc-confirm.show{display:flex;}
+
+/* ── TASK BOX ── */
+.tbox{
+  border-radius:var(--r);padding:26px 30px;
+  margin-top:18px;
+}
+.tbox-navy{background:var(--navy);color:#fff;}
+.tbox-yellow{background:var(--yellow);color:var(--navy);}
+.tbox-pink{background:var(--pink);color:#fff;}
+.tbox .tl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;opacity:.6;margin-bottom:8px;}
+.tbox .tt{font-size:clamp(15px,1.8vw,19px);line-height:1.5;font-weight:500;}
+
+/* ── TIMER ── */
+.timer-block{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:10px 20px;border-radius:40px;
+  border:2px solid var(--border);background:var(--white);
+  cursor:pointer;transition:all .2s;margin-top:18px;width:fit-content;
+}
+.timer-block:hover{border-color:var(--yellow);}
+.timer-block.running{border-color:var(--pink);background:var(--pink-l);}
+.tdot{width:10px;height:10px;border-radius:50%;background:var(--muted);transition:background .2s;}
+.timer-block.running .tdot{background:var(--pink);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.ttime{font-family:'Unbounded',sans-serif;font-size:22px;font-weight:900;color:var(--ink);min-width:54px;}
+.timer-block.running .ttime{color:var(--pink);}
+.thint{font-size:12px;color:var(--muted);}
+
+/* ── POOL + SORT ── */
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
+.chip{
+  padding:9px 14px;background:var(--white);
+  border:1.5px solid var(--border);border-radius:10px;
+  font-size:13px;cursor:grab;transition:all .15s;user-select:none;
+}
+.chip:hover{border-color:var(--yellow);}
+.chip.dragging{opacity:.3;}
+.drop-cols{display:flex;gap:14px;flex:1;}
+.dcol{flex:1;border-radius:var(--rs);padding:14px;min-height:100px;}
+.dcol h6{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;}
+.dcol-a{background:#FFFBDE;border:2px dashed var(--yellow-d);}
+.dcol-a h6{color:var(--navy);}
+.dcol-b{background:var(--pink-l);border:2px dashed #f0a0b8;}
+.dcol-b h6{color:var(--pink);}
+.dcol.over{filter:brightness(.97);}
+.dcol .chip{margin-bottom:6px;display:block;width:100%;}
+
+/* ── BUBBLE ── */
+.bubble{
+  background:var(--navy);border-radius:16px 16px 16px 4px;
+  padding:18px 22px;margin-bottom:14px;
+}
+.bwho{font-size:11px;font-weight:700;color:var(--yellow);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+.btxt{font-size:16px;line-height:1.55;color:#fff;}
+
+/* ── OPTIONS ── */
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.opt-btn{
+  padding:14px 16px;background:var(--white);
+  border:2px solid var(--border);border-radius:var(--rs);
+  font-size:14px;cursor:pointer;text-align:left;color:var(--ink);
+  font-family:inherit;transition:all .15s;
+  display:flex;align-items:flex-start;gap:10px;
+}
+.opt-btn:hover{border-color:var(--yellow);}
+.opt-btn.picked{border-color:var(--pink);background:var(--pink-l);}
+.oletter{
+  width:26px;height:26px;border-radius:7px;
+  background:var(--bg);display:flex;align-items:center;
+  justify-content:center;font-size:11px;font-weight:700;
+  color:var(--muted);flex-shrink:0;
+}
+.opt-btn.picked .oletter{background:var(--pink);color:#fff;}
+
+/* ── PITCH STEPS ── */
+.pitch-steps{display:flex;gap:10px;margin-top:20px;}
+.ps{
+  flex:1;background:var(--white);border:1.5px solid var(--border);
+  border-radius:var(--rs);padding:14px;
+  border-top:4px solid var(--yellow);
+}
+.ps-num{font-size:10px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.ps-txt{font-size:13px;color:var(--ink);line-height:1.4;}
+
+/* ── FEEDBACK ── */
+.fb{
+  margin-top:12px;padding:12px 16px;border-radius:10px;
+  background:#FFFBDE;border:1.5px solid var(--yellow-d);
+  font-size:13px;color:var(--navy);display:none;
+}
+.fb.show{display:block;}
+
+/* ── DEBRIEF ── */
+.profile-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:10px;
+  margin-top:22px;
+}
+.pcard{
+  background:var(--white);border:1.5px solid var(--border);
+  border-radius:var(--rs);padding:14px 8px;
+  text-align:center;display:flex;flex-direction:column;align-items:center;
+}
+.pname{font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.3;font-weight:600;}
+.pscore{font-family:'Unbounded',sans-serif;font-size:26px;font-weight:900;color:var(--navy);line-height:1;}
+.pscore span{font-size:13px;color:var(--muted);font-family:'Inter',sans-serif;font-weight:400;}
+
+.reflect-q{
+  background:var(--navy);border-radius:var(--r);padding:22px 26px;
+  margin-top:20px;
+}
+.reflect-q h4{font-size:11px;color:var(--yellow);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;font-weight:800;}
+.reflect-q ul{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.reflect-q li{
+  font-size:15px;color:#fff;padding:10px 14px;
+  background:rgba(255,255,255,.07);border-radius:8px;
+  border-left:3px solid var(--yellow);
+}
+
+/* ── NOTES OVERLAY ── */
+#notes-ov{
+  position:fixed;inset:0;z-index:900;
+  background:rgba(26,26,62,.75);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+#notes-ov.open{opacity:1;pointer-events:all;}
+.notes-panel{
+  background:var(--navy);color:#fff;border-radius:24px;
+  width:660px;max-height:82vh;overflow-y:auto;
+  padding:36px;position:relative;
+}
+.notes-panel h3{
+  font-family:'Unbounded',sans-serif;font-size:13px;
+  color:var(--yellow);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:24px;
+}
+.ns{margin-bottom:20px;}
+.ns h4{font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.ns p,.ns li{font-size:14px;line-height:1.6;color:rgba(255,255,255,.85);}
+.ns ul{padding-left:18px;}
+.score-guide{display:grid;gap:7px;}
+.sgrow{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.05);border-radius:8px;padding:10px;}
+.sgb{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.sg1{background:rgba(239,68,68,.2);color:#ef4444;}
+.sg2{background:rgba(249,115,22,.2);color:#f97316;}
+.sg3{background:rgba(255,208,0,.2);color:var(--yellow-d);}
+.sg4{background:rgba(62,207,100,.2);color:#3ecf64;}
+.sgrow p{font-size:13px;color:rgba(255,255,255,.8);line-height:1.5;}
+.age-note{
+  background:rgba(255,208,0,.1);border-left:3px solid var(--yellow);
+  border-radius:0 8px 8px 0;padding:10px 14px;
+  font-size:13px;line-height:1.5;color:rgba(255,255,255,.85);margin-bottom:8px;
+}
+.age-note strong{color:var(--yellow);}
+.close-btn{
+  position:absolute;top:18px;right:18px;
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(255,255,255,.1);border:none;color:#fff;
+  font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+
+/* ── LINK BOX ── */
+.link-box{
+  background:var(--yellow);border-radius:var(--rs);
+  padding:14px 18px;margin-top:16px;
+  display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;color:var(--navy);
+}
+.link-box a{color:var(--navy);}
+
+/* inline score input in mic bar */
+#mscore-area{display:none;align-items:center;gap:6px;}
+</style>
+</head>
+<body>
+<div id="shell">
+
+<!-- MIC BAR -->
+<div id="mic-bar">
+  <div class="mic-left">
+    <span class="mic-label">GO/TEENS МЛ</span>
+    <div class="age-row">
+      <span>Вік:</span>
+      <div class="age-btns">
+        <button class="age-btn" onclick="setAge('12-13',this)">12–13</button>
+        <button class="age-btn" onclick="setAge('14-15',this)">14–15</button>
+        <button class="age-btn on" onclick="setAge('16-17',this)">16–17</button>
+      </div>
+    </div>
+    <div class="score-row-m" id="mscore-area">
+      <span>Оцінка:</span>
+      <div class="score-btns-m" id="mscore-btns"></div>
+    </div>
+  </div>
+  <div class="mic-right">
+    <button class="notes-btn" onclick="openNotes()">📋 Нотатки</button>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div id="prog"><div id="prog-f"></div></div>
+
+<!-- STAGE -->
+<div id="stage"></div>
+
+<!-- NAV -->
+<div id="nav">
+  <div class="nav-dots" id="nav-dots"></div>
+  <div class="nav-acts">
+    <button class="nbtn" id="btn-prev" onclick="go(cur-1)">← Назад</button>
+    <button class="nbtn pri" id="btn-next" onclick="go(cur+1)">Далі →</button>
+  </div>
+</div>
+</div>
+
+<!-- TOGGLE -->
+<button id="toggle-m" onclick="toggleMic()" title="Режим МІКа">👁</button>
+
+<!-- NOTES OVERLAY -->
+<div id="notes-ov">
+  <div class="notes-panel">
+    <button class="close-btn" onclick="closeNotes()">✕</button>
+    <h3>Нотатки</h3>
+    <div id="notes-body"></div>
+  </div>
+</div>
+
+<script>
+// ═══ ДАНІ ═══
+const SCENARIOS=[
+  {id:'school',icon:'🎓',name:'Школа і клас'},
+  {id:'startup',icon:'🚀',name:'Стартап і бізнес'},
+  {id:'social',icon:'📱',name:'Соцмережі та блог'},
+  {id:'crisis',icon:'⚡',name:'Виклик і рішення'},
+  {id:'team',icon:'👥',name:'Команда і проєкт'},
+  {id:'future',icon:'🌍',name:'Зміни на краще'},
+];
+
+const SLIDES=[
+  {id:'cover',    title:'Знайомство',       time:'0–5 хв'},
+  {id:'attention',title:'Увага та концентрація',time:'~5 хв'},
+  {id:'critical', title:'Критичне мислення', time:'~5 хв'},
+  {id:'autonomy', title:'Самостійність',     time:'~5 хв'},
+  {id:'creativity',title:'Креативність',     time:'~5 хв'},
+  {id:'leadership',title:'Лідерство',        time:'~5 хв'},
+  {id:'eq',       title:'Емоційний інтелект',time:'~5 хв'},
+  {id:'communication',title:'Впевнене спілкування',time:'~5 хв'},
+  {id:'debrief',  title:'Підсумок',          time:'40–45 хв'},
+];
+
+const SKILL_IDS=['attention','critical','autonomy','creativity','leadership','eq','communication'];
+const SKILL_NAMES=['Увага','Критичне мислення','Самостійність','Креативність','Лідерство','Емоційний інтелект','Спілкування'];
+
+// ── Завдання по навичках і вікових групах ──
+const TASKS={
+  attention:{
+    '12-13':{
+      title:'Слухай уважно',
+      task:'Я зараз назву 10 предметів. Одне — зайве, воно не підходить до групи. Знайди його і поясни чому.',
+      context:'(МІК зачитує список уголос, без візуалізації)\nНаприклад: яблуко, груша, стіл, апельсин, банан, вишня...',
+      hint:'Спостерігай: дитина слухає мовчки чи просить повторити? Просить — це вже сигнал.',
+    },
+    '14-15':{
+      title:'Знайди деталь',
+      task:'Я опишу ситуацію. Твоє завдання — знайти ту деталь, яка не вписується в картину і може означати проблему.',
+      context:'МІК описує ситуацію: "Наш клас готував виставу. Усі вчили слова, приносили реквізит, репетирували. Одна людина щоразу приходила пізно, але результат її частини був ідеальний."',
+      hint:'Оціни: дитина помічає протиріччя одразу чи потребує наводки?',
+    },
+    '16-17':{
+      title:'Аудит за хвилину',
+      task:'Я зараз зачитаю звіт команди за тиждень. Твоє завдання — поки я читаю, відмічати все, що здається нелогічним або суперечливим.',
+      context:'МІК зачитує 5-6 речень з "тижневого звіту стартапу", де є 3 навмисні протиріччя.',
+      hint:'Важливо: не зупиняйся і не давай підказок під час читання.',
+    },
+  },
+  critical:{
+    '12-13':{
+      title:'Факт або думка?',
+      task:'Я буду показувати твердження. Твоє завдання — швидко вирішити: це факт, який можна перевірити, чи думка, з якою можна посперечатись?',
+      stmts:['Шоколад смачніший за ваніль','На Місяці немає повітря','Читання корисніше за ігри','Вода замерзає при 0°C','Кіт — найкраща домашня тварина','Чорноморський дельфін — ссавець'],
+      colA:'Факт ✓',colB:'Думка 💬',
+    },
+    '14-15':{
+      title:'Перевір новину',
+      task:'Ось три заголовки. Розклади їх: яким можна довіряти, яким — ні, а які потребують перевірки.',
+      stmts:['Вчені довели: 8 годин сну покращують пам\'ять на 40%','Смартфони вбивають дружбу — нове дослідження','У Британії школярі більше не мають домашніх завдань','Підлітки, що займаються спортом, отримують кращі оцінки','Соціальні мережі заборонено в 12 країнах'],
+      colA:'Можна довіряти',colB:'Сумнівно / маніпуляція',
+    },
+    '16-17':{
+      title:'Де маніпуляція?',
+      task:'Ось 5 рекламних або публічних тверджень. Знайди, де прихована маніпуляція, і назви її тип.',
+      stmts:['99% наших клієнтів задоволені якістю','Лікарі рекомендують наш продукт','Продаємо найшвидше в Україні — 1000 одиниць за день','Ніхто так не піклується про тебе, як ми','Всі успішні підприємці обирають наш курс'],
+      colA:'Чесне твердження',colB:'Маніпуляція',
+    },
+  },
+  autonomy:{
+    '12-13':{
+      title:'Мій план вечора',
+      task:'Уяви: зараз 16:00. Треба зробити домашку, допомогти вдома і ти хочеш увечері пограти з друзями онлайн. Розклади дії так, щоб усе встигнути без нагадувань.',
+      items:['Зробити домашку','Перевірити телефон','Прибрати кімнату','Скласти список справ','Відкрити TikTok','Пообідати','Домовитись з друзями про час','Подивитись серіал'],
+      colA:'🚀 Спочатку',colB:'⏸ Потім або ні',
+    },
+    '14-15':{
+      title:'Кризовий план',
+      task:'Завтра іспит. Зараз 20:00 — ти ще нічого не повторив. Є 3 години. Що робиш і в якому порядку?',
+      items:['Перечитати всі нотатки','Написати ключові тези','Зробити тест онлайн','Написати другу в чаті','Поспати раніше','Зробити схему теми','Вивчити все напам\'ять','Переписати конспект'],
+      colA:'Роблю зараз',colB:'Пропускаю',
+    },
+    '16-17':{
+      title:'Пріоритети стартапу',
+      task:'У тебе 3 вільних години. Задачі: критичний баг у продукті, підготовка до зустрічі з інвестором завтра, дедлайн дизайну сьогодні до 22:00. Що спочатку?',
+      items:['Виправити критичний баг','Підготувати слайди до зустрічі','Надіслати дизайн клієнту','Відповісти на всі повідомлення','Перевірити аналітику','Написати пост у соцмережах','Поговорити з командою','Відкласти зустріч'],
+      colA:'Роблю сам зараз',colB:'Делегую або потім',
+    },
+  },
+  creativity:{
+    '12-13':{
+      emoji:'📎',
+      title:'Острів виживання',
+      task:'Ти застряг на безлюдному острові. У тебе є тільки скрепка. Придумай 5 незвичних способів, як вона допоможе тобі вижити.',
+      hint:'Немає неправильних відповідей — чим дивніше, тим краще!',
+      secs:180,
+    },
+    '14-15':{
+      emoji:'🚌',
+      title:'Транспорт майбутнього',
+      task:'Придумай новий вид транспорту для твого міста. Умови: не витрачає бензин, доступний для всіх, виглядає несподівано.',
+      hint:'Можна малювати словами або схемою.',
+      secs:180,
+    },
+    '16-17':{
+      emoji:'💡',
+      title:'Бізнес на проблемі',
+      task:'Вибери реальну проблему свого міста чи суспільства і придумай бізнес-ідею, яка заробляє на її вирішенні.',
+      hint:'Умова: є умовні $10,000 стартового бюджету. Що будуєш?',
+      secs:180,
+    },
+  },
+  leadership:{
+    '12-13':{
+      role:'директор школи',
+      situation:'Я щойно вирішив: з понеділка замість шкільної форми всі учні носять великі картонні коробки. Це екологічно, дешево і всі виглядатимуть однаково. Я переконаний — це геніально.',
+      task:'Переконай мене скасувати це рішення.',
+      secs:180,
+    },
+    '14-15':{
+      role:'організатор шкільного заходу',
+      situation:'Я вже замовив аніматора-клоуна для нашого заходу. Заплатив завдаток. Але ти кажеш, що маєш ідею краще.',
+      task:'Переконай мене змінити план і поясни, що зробиш з завдатком.',
+      secs:180,
+    },
+    '16-17':{
+      role:'CEO стартапу',
+      situation:'Ми в кризі. Я вирішив скоротити відпустки команди з 24 до 10 днів цього року. Рішення прийнято, я впевнений у ньому.',
+      task:'Ти — тімлід. Переконай мене переглянути рішення або запропонуй рівнозначну альтернативу.',
+      secs:180,
+    },
+  },
+  eq:{
+    '12-13':{cases:[
+      {q:'Твій найкращий друг не потрапив до шкільної команди. Він каже «мені все одно», але виглядає засмученим. Що ти зробиш?',
+       opts:['Скажу: «Нічого, наступного разу!»','Запитаю: «Як ти насправді?»','Просто побуду поруч мовчки','Запропоную щось зробити разом, щоб відволіктись']},
+      {q:'Ти образив однокласника — сказав щось, не подумавши. Він образився і мовчить. Твої дії?',
+       opts:['Почекаю, поки сам заспокоїться','Попрошу вибачення особисто','Попрошу спільного друга помирити нас','Напишу повідомлення замість особистої розмови']},
+    ]},
+    '14-15':{cases:[
+      {q:'Два однокласники посварились через розподіл ролей у проєкті. Ти — частина команди. Як втручаєшся?',
+       opts:['Не буду — це їхня справа','Вислухаю кожного окремо, потім зберу разом','Скажу, хто правий — і все','Запропоную нові ролі, де обидва виграють']},
+      {q:'Вчитель поставив тобі несправедливу, на твою думку, оцінку. Ти злишся. Що робиш?',
+       opts:['Промовчу, але буду злитись','Поговорю після уроку спокійно і попрошу пояснити','Напишу емоційний коментар в чаті класу','Попрошу батьків розібратися']},
+    ]},
+    '16-17':{cases:[
+      {q:'Твій колега регулярно зриває дедлайни. Це впливає на всю команду. Ти — лід. Як говориш з ним?',
+       opts:['Поставлю ультиматум публічно','Поговорю тет-а-тет про конкретний вплив на результат','Напишу скаргу керівнику','Просто перерозподілю його задачі без розмови']},
+      {q:'Клієнт написав грубо і несправедливо. Ти — менеджер. Твоя реакція?',
+       opts:['Відповім емоційно — захищу себе','Зроблю паузу, відповім спокійно і по суті проблеми','Перешлю листа керівнику','Відповім шаблонним вибаченням']},
+    ]},
+  },
+  communication:{
+    '12-13':{
+      title:'TikTok за 60 секунд',
+      task:'Уяви: ти знімаєш коротке відео для своїх підписників. Розкажи про те, що ти реально любиш або вмієш — так, щоб я (глядач) теж захотів це спробувати.',
+      steps:['Що це і чому ти любиш?','Один факт, який здивує','Заклик: що зробити після перегляду'],
+      secs:60,
+    },
+    '14-15':{
+      title:'Пітч ідеї',
+      task:'Уяви: у мене є $5,000. Я готовий вкласти їх у твою ідею — але тільки якщо переконаєш мене за 90 секунд.',
+      steps:['Яку проблему вирішуєш?','Як саме — просто і конкретно','Чому саме ти з цим впораєшся?'],
+      secs:90,
+    },
+    '16-17':{
+      title:'Елеватор-пітч',
+      task:'Ти в ліфті з інвестором. Є 60 секунд до його поверху. Продай свою ідею так, щоб він попросив твою візитку.',
+      steps:['Проблема (10 сек)','Рішення і ринок (25 сек)','Чому зараз і чому ти? (25 сек)'],
+      secs:60,
+    },
+  },
+};
+
+// ── Нотатки ──
+const NOTES={
+  cover:{
+    goal:'Встанови контакт і дай дитині відчути, що вона керує процесом. Нехай сама обирає сценарій — це перший мікро-тест на самостійність.',
+    setup:'Поясни: «Зараз ми розберемо кілька цікавих завдань. Правильних відповідей немає — мене цікавить, як ти думаєш.»',
+    after:'Питання для розгріву: Що любиш робити поза школою? Є справи, де ти відповідальний за результат? Де зазвичай береш ідеї, коли треба щось придумати?',
+    scores:[],ages:{},
+  },
+  attention:{
+    goal:'Перевіряємо здатність фокусуватись на деталях, утримувати увагу і помічати невідповідності.',
+    setup:'Давай завдання усно — не показуй заздалегідь. Спостерігай за процесом: як слухає, чи перепитує, чи просить повторити.',
+    after:'«Як ти це шукав? З чого почав? Що б зробив інакше, якби мав більше часу?»',
+    scores:[
+      {n:1,t:'Відволікається, не завершує, потребує повтору або підказки'},
+      {n:2,t:'Виконує частково, пропускає деталі'},
+      {n:3,t:'Уважний, справляється самостійно'},
+      {n:4,t:'Швидко і точно, може пояснити свою стратегію пошуку'},
+    ],
+    ages:{
+      '12-13':'Завдання на слухову увагу — зайвий предмет у списку. Чисто усне, без візуалізації.',
+      '14-15':'Аналіз описаної ситуації — знайти протиріччя без підказки.',
+      '16-17':'Аудит усного звіту — фіксація логічних невідповідностей під час читання.',
+    },
+  },
+  critical:{
+    goal:'Вміння відрізняти факти від суджень і маніпуляцій, оцінювати достовірність тверджень.',
+    setup:'Використай файл з картками (diagnostyka_kartky.html) або зачитуй усно. Не виправляй одразу — дай висловитись.',
+    after:'«Що тебе насторожило? Як ти перевіряєш інформацію в житті — є якийсь спосіб?»',
+    scores:[
+      {n:1,t:'Плутає факти і думки, не може пояснити вибір'},
+      {n:2,t:'Частково правильно, але без аргументів'},
+      {n:3,t:'Справляється, може пояснити кожне рішення'},
+      {n:4,t:'Помічає приховані маніпуляції, критикує формулювання'},
+    ],
+    ages:{
+      '12-13':'Прості повсякденні твердження — школа, природа, смаки.',
+      '14-15':'Медіаграмотність: новини та заголовки з потенційною дезінформацією.',
+      '16-17':'Маркетингові та статистичні маніпуляції — бізнес-контекст.',
+    },
+  },
+  autonomy:{
+    goal:'Структурування хаосу, розстановка пріоритетів і прийняття рішень без підказок.',
+    setup:'Дай кейс і не допомагай. Фіксуй: чи питає підказку, як пояснює вибір, чи враховує всі умови.',
+    after:'«Чому саме в такому порядку? Що б зробив, якби мав лише 1 годину?»',
+    scores:[
+      {n:1,t:'Не може розпочати без допомоги, не визначає пріоритети'},
+      {n:2,t:'Розставляє, але логіка нечітка або хаотична'},
+      {n:3,t:'Логічний план, враховує всі умови кейсу'},
+      {n:4,t:'Є запасний варіант, пояснює компроміси, думає наперед'},
+    ],
+    ages:{
+      '12-13':'Побутовий сценарій із домашкою і вечором — зрозумілий і близький.',
+      '14-15':'Стресовий кейс з дедлайном іспиту — перевіряємо адаптацію.',
+      '16-17':'Бізнес-кейс із конкуруючими пріоритетами — реалістичний контекст.',
+    },
+  },
+  creativity:{
+    goal:'Вихід за шаблони, кількість і якість ідей, нестандартні зв\'язки між поняттями.',
+    setup:'Не оцінюй ідеї під час генерації — це зупиняє потік. Записуй все. Час: 3 хвилини.',
+    after:'«Яка ідея найбезглуздіша? Яка — найреальніша? Яку б ти спробував втілити?»',
+    scores:[
+      {n:1,t:'1–2 банальні ідеї, зупиняється'},
+      {n:2,t:'3–4 ідеї, переважно шаблонні'},
+      {n:3,t:'5+ ідей, є несподівані'},
+      {n:4,t:'7+ ідей, оригінальні зв\'язки, може обґрунтувати кожну'},
+    ],
+    ages:{
+      '12-13':'Фізичний предмет (скрепка) — конкретно, весело, знімає тривогу.',
+      '14-15':'Соціальне завдання з обмеженнями — тренуємо системне мислення.',
+      '16-17':'Бізнес-ідея на базі реальної проблеми — підприємницьке мислення.',
+    },
+  },
+  leadership:{
+    goal:'Переконання, відстоювання позиції, аргументація і реакція на заперечення.',
+    setup:'Грай упертого опонента. Не здавайся після першого аргументу — поступайся тільки після 2–3 сильних доводів.',
+    after:'«Що тебе зупинило? Який аргумент був найсильнішим? Що б сказав по-іншому?»',
+    scores:[
+      {n:1,t:'Здається після першого заперечення або переходить на емоції'},
+      {n:2,t:'Намагається, але аргументи слабкі або повторюються'},
+      {n:3,t:'Логічні аргументи, знаходить компроміс'},
+      {n:4,t:'Впевнений, адаптується до заперечень, веде конструктивний діалог'},
+    ],
+    ages:{
+      '12-13':'Абсурдна ситуація (коробки) знижує тривогу і дає простір для сміливих аргументів.',
+      '14-15':'Реалістичний організаційний конфлікт — є логічне рішення, яке треба знайти.',
+      '16-17':'Бізнес-контекст із реальними ставками — перевіряємо зрілість і дипломатичність.',
+    },
+  },
+  eq:{
+    goal:'Розпізнавання емоцій, емпатія, вирішення конфліктів без агресії або уникнення.',
+    setup:'Опиши ситуацію вголос. Дай час подумати. Слухай не тільки відповідь, а й пояснення вибору.',
+    after:'«Чому саме цей варіант? Сам ти коли-небудь так почувався? Що тоді допомогло?»',
+    scores:[
+      {n:1,t:'Не помічає емоцій, вирішує агресивно або повністю уникає'},
+      {n:2,t:'Розуміє поверхово, рішення однобічне'},
+      {n:3,t:'Враховує обидві сторони, пропонує конкретне рішення'},
+      {n:4,t:'Глибоке розуміння, тактовний, мислить про довгострокові наслідки'},
+    ],
+    ages:{
+      '12-13':'Ситуації з близьким оточенням — друг, однокласник. Знайомо і безпечно.',
+      '14-15':'Конфліктні ситуації в групі — перевіряємо медіаторські навички.',
+      '16-17':'Робочі конфлікти і складні комунікації — реальний дорослий контекст.',
+    },
+  },
+  communication:{
+    goal:'Аргументація, самопрезентація, структура мовлення, контакт з аудиторією.',
+    setup:'Встанови таймер ДО старту. Спостерігай: контакт очима, паузи, структура, впевненість голосу.',
+    after:'«Що б додав, якби мав ще 30 секунд? Що далось найлегше — почати чи закінчити?»',
+    scores:[
+      {n:1,t:'Нечітко, без структури, втрачається або замовкає'},
+      {n:2,t:'Є структура, але мало аргументів або говорить невпевнено'},
+      {n:3,t:'Чітко, переконливо, є контакт з аудиторією'},
+      {n:4,t:'Живо, структуровано, адаптується до реакції слухача'},
+    ],
+    ages:{
+      '12-13':'TikTok-формат знімає тривогу — це «просто відео», не формальний виступ.',
+      '14-15':'Елемент переговорів («дай гроші») — перевіряємо наполегливість і переконливість.',
+      '16-17':'Класичний elevator pitch — найближчий до реального бізнес-контексту.',
+    },
+  },
+  debrief:{
+    goal:'Дати дитині самостійно рефлексувати і побачити власні сильні сторони.',
+    setup:'Спочатку запитай дитину: «Де, як тобі здається, ти був найсильнішим?» — потім ділись своїм баченням. Показуй профіль після того, як дитина сама оцінила себе.',
+    after:'Для батьків: поясни профіль — «ось зона росту, ось що ми розвиватимемо на курсі».',
+    scores:[],ages:{},
+  },
+};
+
+// ═══ STATE ═══
+let cur=0, currentAge='16-17', scores={}, micOn=true;
+let dragItem=null, timerObj={id:null,running:false,secs:0};
+
+// ═══ TIMER ═══
+function startTimer(sid){
+  const el=document.getElementById('tbk-'+sid);
+  const tt=document.getElementById('tt-'+sid);
+  if(!el)return;
+  if(timerObj.running){
+    clearInterval(timerObj.id);timerObj.running=false;el.classList.remove('running');
+  }else{
+    timerObj.running=true;el.classList.add('running');
+    timerObj.id=setInterval(()=>{timerObj.secs++;if(tt)tt.textContent=fmt(timerObj.secs);},1000);
+  }
+}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+
+function timerHTML(sid,secs){
+  return`<div class="timer-block" id="tbk-${sid}" onclick="startTimer('${sid}')">
+    <div class="tdot"></div>
+    <div class="ttime" id="tt-${sid}">0:00</div>
+    <div class="thint">/ ${secs} сек · натисни, щоб запустити</div>
+  </div>`;
+}
+
+// ═══ DRAG ═══
+function setupDrag(){
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('dragstart',()=>{dragItem=c;c.classList.add('dragging');});
+    c.addEventListener('dragend',()=>{c.classList.remove('dragging');dragItem=null;});
+  });
+  document.querySelectorAll('.dcol').forEach(z=>{
+    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over');});
+    z.addEventListener('dragleave',()=>z.classList.remove('over'));
+    z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');if(dragItem)z.appendChild(dragItem);});
+  });
+}
+
+// ═══ OPTION ═══
+function pickOpt(g,btn){
+  document.querySelectorAll('[data-og="'+g+'"]').forEach(b=>b.classList.remove('picked'));
+  btn.classList.add('picked');
+  const fb=document.getElementById('fb-'+g);if(fb)fb.classList.add('show');
+}
+
+// ═══ SCENARIO ═══
+function pickSc(id,name){
+  document.querySelectorAll('.sc-tile').forEach(t=>t.classList.remove('sel'));
+  document.getElementById('sc-'+id).classList.add('sel');
+  const c=document.getElementById('sc-confirm');if(c){c.textContent='✓ Сценарій: '+name;c.classList.add('show');}
+}
+
+// ═══ SCORE ═══
+function setScore(skill,n,btn){
+  scores[skill]=n;
+  document.querySelectorAll('[data-sk="'+skill+'"]').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+  const ds=document.getElementById('dscore-'+skill);if(ds)ds.textContent=n;
+  // mark nav dot done
+  const si=SLIDES.findIndex(s=>s.id===skill);
+  if(si>=0){const nd=document.querySelectorAll('.nd')[si];if(nd&&!nd.classList.contains('active'))nd.classList.add('done');}
+}
+
+// ═══ AGE ═══
+function setAge(age,btn){
+  currentAge=age;
+  document.querySelectorAll('.age-btn').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+  render(cur);
+}
+
+// ═══ MIC ═══
+function toggleMic(){
+  micOn=!micOn;
+  document.getElementById('mic-bar').classList.toggle('hidden',!micOn);
+  document.getElementById('toggle-m').textContent=micOn?'👁':'🔒';
+}
+
+// ═══ NOTES ═══
+function openNotes(){
+  const sid=SLIDES[cur].id;const n=NOTES[sid];if(!n)return;
+  let h='';
+  if(n.goal)h+=`<div class="ns"><h4>Ціль</h4><p>${n.goal}</p></div>`;
+  if(n.setup)h+=`<div class="ns"><h4>Підготовка</h4><p>${n.setup}</p></div>`;
+  if(n.scores&&n.scores.length){
+    h+=`<div class="ns"><h4>Шкала оцінки (1–4)</h4><div class="score-guide">`;
+    n.scores.forEach(s=>{h+=`<div class="sgrow"><div class="sgb sg${s.n}">${s.n}</div><p>${s.t}</p></div>`;});
+    h+=`</div></div>`;
+  }
+  if(n.after)h+=`<div class="ns"><h4>Питання після</h4><p>${n.after}</p></div>`;
+  if(n.ages&&Object.keys(n.ages).length){
+    h+=`<div class="ns"><h4>Варіанти по вікових групах</h4>`;
+    Object.entries(n.ages).forEach(([a,t])=>{h+=`<div class="age-note"><strong>${a} р.:</strong> ${t}</div>`;});
+    h+=`</div>`;
+  }
+  const sk=SLIDES[cur].id;
+  if(SKILL_IDS.includes(sk)){
+    h+=`<div class="ns"><h4>Оцінка</h4><div style="display:flex;gap:6px;margin-top:4px">`;
+    [1,2,3,4].forEach(n=>{h+=`<button class="smb ${scores[sk]===n?'on':''}" data-sk="${sk}" onclick="setScore('${sk}',${n},this)">${n}</button>`;});
+    h+=`</div></div>`;
+  }
+  document.getElementById('notes-body').innerHTML=h;
+  document.getElementById('notes-ov').classList.add('open');
+}
+function closeNotes(){document.getElementById('notes-ov').classList.remove('open');}
+
+// ═══ RENDER ═══
+function render(idx){
+  timerObj.running=false;clearInterval(timerObj.id);timerObj.secs=0;
+  const sid=SLIDES[idx].id;
+  // progress
+  document.getElementById('prog-f').style.width=(idx/(SLIDES.length-1)*100)+'%';
+  // dots
+  const dotsEl=document.getElementById('nav-dots');
+  dotsEl.innerHTML=SLIDES.map((_,i)=>`<div class="nd ${i<idx?'done':''} ${i===idx?'active':''}" onclick="go(${i})"></div>`).join('');
+  // nav btns
+  document.getElementById('btn-prev').disabled=idx===0;
+  document.getElementById('btn-next').textContent=idx===SLIDES.length-1?'Завершити ✓':'Далі →';
+  // mic score
+  const msa=document.getElementById('mscore-area');
+  const msb=document.getElementById('mscore-btns');
+  if(SKILL_IDS.includes(sid)&&micOn){
+    msa.style.display='flex';
+    msb.innerHTML=[1,2,3,4].map(n=>`<button class="smb ${scores[sid]===n?'on':''}" data-sk="${sid}" onclick="setScore('${sid}',${n},this)">${n}</button>`).join('');
+  }else{msa.style.display='none';}
+  // slide
+  let html='';
+  if(sid==='cover')html=sCover();
+  else if(sid==='debrief')html=sDebrief();
+  else html=sActivity(sid);
+  const stage=document.getElementById('stage');
+  stage.innerHTML=`<div class="slide active">${html}</div>`;
+  if(sid==='critical'||sid==='autonomy')setupDrag();
+}
+
+// ── COVER ──
+function sCover(){
+  return`<div class="tag tag-y">GO/TEENS · Діагностика МЛ 12–17</div>
+  <div class="heading h-xl">Soft Skills<br>Діагностика</div>
+  <div class="sub">Оберіть сценарій для роботи сьогодні — нехай дитина сама натисне</div>
+  <div class="sc-grid">
+    ${SCENARIOS.map(s=>`<div class="sc-tile" id="sc-${s.id}" onclick="pickSc('${s.id}','${s.name}')">
+      <div class="sc-icon">${s.icon}</div>
+      <div class="sc-name">${s.name}</div>
+    </div>`).join('')}
+  </div>
+  <div class="sc-confirm" id="sc-confirm"></div>`;
+}
+
+// ── DEBRIEF ──
+function sDebrief(){
+  return`<div class="tag tag-n">Підсумок · 40–45 хв</div>
+  <div class="heading h-lg">Твій профіль навичок</div>
+  <div class="sub">Давай разом подивимось, де твої сильні сторони</div>
+  <div class="profile-grid">
+    ${SKILL_IDS.map((k,i)=>`<div class="pcard">
+      <div class="pname">${SKILL_NAMES[i]}</div>
+      <div class="pscore" id="dscore-${k}">${scores[k]||'—'}<span>/4</span></div>
+    </div>`).join('')}
+  </div>
+  <div class="reflect-q">
+    <h4>Питання для рефлексії</h4>
+    <ul>
+      <li>Де тебе це сьогодні здивувало?</li>
+      <li>Що далось найлегше і чому?</li>
+      <li>Яку навичку хотів би прокачати?</li>
+    </ul>
+  </div>`;
+}
+
+// ── ACTIVITY ──
+function sActivity(sid){
+  if(sid==='attention')return sAttention();
+  if(sid==='critical')return sCritical();
+  if(sid==='autonomy')return sAutonomy();
+  if(sid==='creativity')return sCreativity();
+  if(sid==='leadership')return sLeadership();
+  if(sid==='eq')return sEQ();
+  if(sid==='communication')return sComm();
+  return'';
+}
+
+function sAttention(){
+  const t=TASKS.attention[currentAge];
+  return`<div class="tag tag-p">Увага та концентрація</div>
+  <div class="heading h-lg">${t.title}</div>
+  <div class="tbox tbox-navy" style="margin-top:18px">
+    <div class="tl">Завдання</div>
+    <div class="tt">${t.task}</div>
+  </div>
+  <div style="margin-top:14px;font-size:13px;color:var(--muted);white-space:pre-line">${t.context}</div>`;
+}
+
+function sCritical(){
+  const t=TASKS.critical[currentAge];
+  return`<div class="tag tag-p">Критичне мислення</div>
+  <div class="heading h-lg">${t.title}</div>
+  <div class="sub" style="margin-bottom:16px">${t.task}</div>
+  <div class="pool" id="pool-cr">
+    ${t.stmts.map((s,i)=>`<div class="chip" draggable="true" id="cr${i}">${s}</div>`).join('')}
+  </div>
+  <div class="drop-cols" style="flex:1">
+    <div class="dcol dcol-a"><h6>✓ ${t.colA}</h6></div>
+    <div class="dcol dcol-b"><h6>✗ ${t.colB}</h6></div>
+  </div>`;
+}
+
+function sAutonomy(){
+  const t=TASKS.autonomy[currentAge];
+  return`<div class="tag tag-p">Самостійність</div>
+  <div class="heading h-lg">Твій план дій</div>
+  <div class="tbox tbox-yellow" style="margin-bottom:16px">
+    <div class="tl">Ситуація</div>
+    <div class="tt">${t.task}</div>
+  </div>
+  <div class="pool" id="pool-au">
+    ${t.items.map((s,i)=>`<div class="chip" draggable="true" id="au${i}">${s}</div>`).join('')}
+  </div>
+  <div class="drop-cols" style="flex:1">
+    <div class="dcol dcol-a"><h6>🚀 ${t.colA}</h6></div>
+    <div class="dcol dcol-b"><h6>⏸ ${t.colB}</h6></div>
+  </div>`;
+}
+
+function sCreativity(){
+  const t=TASKS.creativity[currentAge];
+  return`<div class="tag tag-p">Креативність</div>
+  <div class="heading h-lg">${t.title}</div>
+  ${timerHTML('creat',t.secs)}
+  <div class="tbox tbox-navy" style="margin-top:16px">
+    <div class="tl">Завдання</div>
+    <div class="tt">${t.task}</div>
+  </div>
+  <div style="font-size:56px;text-align:center;margin-top:16px">${t.emoji}</div>
+  <div style="text-align:center;font-size:14px;color:var(--muted);margin-top:8px">${t.hint}</div>`;
+}
+
+function sLeadership(){
+  const t=TASKS.leadership[currentAge];
+  return`<div class="tag tag-p">Лідерство</div>
+  <div class="heading h-lg">Адвокат ідеї</div>
+  ${timerHTML('lead',t.secs)}
+  <div class="bubble" style="margin-top:16px">
+    <div class="bwho">Роль МІКа: ${t.role}</div>
+    <div class="btxt">${t.situation}</div>
+  </div>
+  <div class="tbox tbox-pink">
+    <div class="tl">Завдання дитини</div>
+    <div class="tt">${t.task}</div>
+  </div>`;
+}
+
+function sEQ(){
+  const t=TASKS.eq[currentAge];
+  return`<div class="tag tag-p">Емоційний інтелект</div>
+  <div class="heading h-md">Як ти вчинив би?</div>
+  <div style="overflow-y:auto;flex:1;padding-right:4px;margin-top:16px">
+    ${t.cases.map((c,ci)=>`
+      <div style="margin-bottom:22px">
+        <div style="font-size:16px;font-weight:600;margin-bottom:12px;line-height:1.45">${c.q}</div>
+        <div class="opts-grid">
+          ${c.opts.map((o,oi)=>`
+            <button class="opt-btn" data-og="eq${ci}" onclick="pickOpt('eq${ci}',this)">
+              <span class="oletter">${'ABCD'[oi]}</span>${o}
+            </button>`).join('')}
+        </div>
+        <div class="fb" id="fb-eq${ci}">Цікаво! Поясни, чому саме такий вибір?</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function sComm(){
+  const t=TASKS.communication[currentAge];
+  return`<div class="tag tag-p">Впевнене спілкування</div>
+  <div class="heading h-lg">${t.title}</div>
+  ${timerHTML('comm',t.secs)}
+  <div class="tbox tbox-navy" style="margin-top:16px">
+    <div class="tl">Завдання</div>
+    <div class="tt">${t.task}</div>
+  </div>
+  <div class="pitch-steps" style="margin-top:18px">
+    ${t.steps.map((s,i)=>`<div class="ps"><div class="ps-num">Крок ${i+1}</div><div class="ps-txt">${s}</div></div>`).join('')}
+  </div>`;
+}
+
+// ═══ NAV ═══
+function go(idx){
+  if(idx<0||idx>=SLIDES.length)return;
+  cur=idx;render(cur);
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.key==='ArrowRight'||e.key===' ')go(cur+1);
+  if(e.key==='ArrowLeft')go(cur-1);
+});
+
+render(0);
+</script>
+</body>
+</html>
